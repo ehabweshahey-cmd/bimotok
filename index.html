@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+
+<html lang="ar">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>bimotok</title>
+
+<style>
+
+body{margin:0;background:black;color:white;font-family:Arial;overflow:hidden}
+
+#splash{position:fixed;width:100%;height:100vh;background:black;display:flex;align-items:center;justify-content:center;font-size:45px;font-weight:bold;color:orange;z-index:100}
+
+#feed{height:100vh;overflow-y:scroll;scroll-snap-type:y mandatory}
+
+.video-box{height:100vh;scroll-snap-align:start;position:relative}
+
+video{width:100%;height:100vh;object-fit:cover}
+
+.controls{position:absolute;right:10px;bottom:140px;text-align:center}
+
+button{background:none;border:none;color:white;cursor:pointer;margin:5px;font-size:18px}
+
+.panel{position:fixed;top:0;left:0;width:100%;height:100vh;background:black;display:none;overflow:auto;padding:20px}
+
+input{width:100%;margin:5px 0;padding:8px}
+
+.profile-mini{position:absolute;right:10px;top:100px;text-align:center}
+
+.profile-mini img{width:55px;height:55px;border-radius:50%;border:2px solid white}
+
+.follow-btn{background:orange;color:black;border:none;border-radius:50%;width:25px;height:25px;margin-top:-10px}
+
+.bottom-bar{position:fixed;bottom:0;width:100%;display:flex;justify-content:space-around;background:black;padding:10px 0;border-top:1px solid #333}
+
+#backBtn{position:fixed;top:15px;left:15px;background:rgba(0,0,0,0.6);border:1px solid #555;color:white;padding:8px 12px;border-radius:8px;display:none;z-index:200}
+
+</style>
+
+</head>
+
+<body>
+
+<div id="splash">bimotok</div>
+
+<button id="backBtn" onclick="goBack()">⬅ رجوع</button>
+
+<div id="feed"></div>
+
+<div class="bottom-bar">
+
+<div onclick="openProfile()">📂<br><small>الملف الشخصي</small></div>
+
+<div onclick="uploadVideo()">➕<br><small>نشر</small></div>
+
+</div>
+
+<div id="profilePage" class="panel">
+
+<h2>الملف الشخصي</h2>
+
+<img id="myPic" width="80" style="border-radius:50%">
+
+<input type="file" id="picInput" accept="image/*">
+
+<button onclick="changePic()">تغيير الصورة</button>
+
+<p id="myName"></p>
+
+<input id="newName" placeholder="اسم جديد">
+
+<button onclick="changeName()">تغيير الاسم</button>
+
+<p id="nameInfo"></p>
+
+<p id="followersCount"></p>
+
+<p id="followingCount"></p>
+
+<button onclick="startLive()">🔴 بدء بث مباشر</button>
+
+<h3>فيديوهاتي</h3>
+
+<div id="myVideos"></div>
+
+</div>
+
+<script>
+
+/* Splash */
+
+setTimeout(()=>{document.getElementById("splash").style.display="none"},3000);
+
+/* User */
+
+let userId=localStorage.getItem("userId");
+
+if(!userId){
+
+userId="user_"+Math.random().toString(36).substr(2,9);
+
+localStorage.setItem("userId",userId);
+
+}
+
+let users=JSON.parse(localStorage.getItem("users"))||{};
+
+if(!users[userId]){
+
+users[userId]={name:"مستخدم",followers:0,following:[],profilePic:"",lastNameChange:0};
+
+}
+
+localStorage.setItem("users",JSON.stringify(users));
+
+let videos=JSON.parse(localStorage.getItem("videos"))||[];
+
+function saveAll(){
+
+localStorage.setItem("users",JSON.stringify(users));
+
+localStorage.setItem("videos",JSON.stringify(videos));
+
+}
+
+/* Render */
+
+function renderVideos(){
+
+feed.innerHTML="";
+
+videos.forEach((vid,i)=>{
+
+let box=document.createElement("div");
+
+box.className="video-box";
+
+let video=document.createElement("video");
+
+video.src=vid.src;
+
+video.autoplay=true;
+
+video.loop=true;
+
+video.controls=true;
+
+let controls=document.createElement("div");
+
+controls.className="controls";
+
+/* Like */
+
+let likeBtn=document.createElement("button");
+
+likeBtn.innerHTML=vid.likes?.includes(userId)?"❤️ "+vid.likes.length:"🤍 "+(vid.likes?.length||0);
+
+likeBtn.onclick=function(){
+
+if(!vid.likes)vid.likes=[];
+
+if(!vid.likes.includes(userId)){
+
+vid.likes.push(userId);
+
+saveAll();
+
+renderVideos();
+
+}
+
+};
+
+/* Delete */
+
+if(vid.owner===userId){
+
+let del=document.createElement("button");
+
+del.innerHTML="🗑";
+
+del.onclick=function(){
+
+videos.splice(i,1);
+
+saveAll();
+
+renderVideos();
+
+};
+
+controls.appendChild(del);
+
+}
+
+/* Share */
+
+let share=document.createElement("button");
+
+share.innerHTML="📤";
+
+share.onclick=function(){
+
+let text="شاهد فيديو على bimotok 🔥";
+
+let choice=prompt("اختر:\n1 واتساب\n2 تيك توك\n3 فيسبوك");
+
+if(choice=="1"){
+
+window.open("https://wa.me/?text="+encodeURIComponent(text));
+
+}
+
+else if(choice=="2"){
+
+window.open("https://www.tiktok.com/upload");
+
+}
+
+else if(choice=="3"){
+
+window.open("https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(text));
+
+}
+
+};
+
+controls.appendChild(likeBtn);
+
+controls.appendChild(share);
+
+box.appendChild(video);
+
+box.appendChild(controls);
+
+/* Follow */
+
+if(vid.owner!==userId){
+
+let mini=document.createElement("div");
+
+mini.className="profile-mini";
+
+let img=document.createElement("img");
+
+img.src=users[vid.owner]?.profilePic||"";
+
+let follow=document.createElement("button");
+
+follow.className="follow-btn";
+
+follow.innerText=users[userId].following.includes(vid.owner)?"":"+";
+
+follow.onclick=function(){
+
+if(!users[userId].following.includes(vid.owner)){
+
+users[userId].following.push(vid.owner);
+
+users[vid.owner].followers++;
+
+saveAll();
+
+renderVideos();
+
+}
+
+};
+
+mini.appendChild(img);
+
+mini.appendChild(follow);
+
+box.appendChild(mini);
+
+}
+
+feed.appendChild(box);
+
+});
+
+}
+
+renderVideos();
+
+/* Upload */
+
+function uploadVideo(){
+
+let input=document.createElement("input");
+
+input.type="file";
+
+input.accept="video/*";
+
+input.onchange=function(e){
+
+let file=e.target.files[0];
+
+let reader=new FileReader();
+
+reader.onload=function(ev){
+
+videos.unshift({src:ev.target.result,owner:userId,likes:[],views:0});
+
+saveAll();
+
+renderVideos();
+
+};
+
+reader.readAsDataURL(file);
+
+};
+
+input.click();
+
+}
+
+/* Profile */
+
+function openProfile(){
+
+profilePage.style.display="block";
+
+backBtn.style.display="block";
+
+myPic.src=users[userId].profilePic||"";
+
+myName.innerText="الاسم: "+users[userId].name;
+
+followersCount.innerText="المتابعين: "+users[userId].followers;
+
+followingCount.innerText="أتابع: "+users[userId].following.length;
+
+myVideos.innerHTML="";
+
+videos.filter(v=>v.owner===userId).forEach(v=>{
+
+let vid=document.createElement("video");
+
+vid.src=v.src;
+
+vid.width=150;
+
+vid.controls=true;
+
+myVideos.appendChild(vid);
+
+});
+
+}
+
+/* Back */
+
+function goBack(){
+
+profilePage.style.display="none";
+
+backBtn.style.display="none";
+
+renderVideos();
+
+}
+
+/* Change Name */
+
+function changeName(){
+
+let now=Date.now();
+
+let three=3*24*60*60*1000;
+
+if(now-users[userId].lastNameChange<three){
+
+nameInfo.innerText="❌ بعد 3 أيام";
+
+return;
+
+}
+
+let newName=document.getElementById("newName").value;
+
+if(newName.trim()=="")return;
+
+users[userId].name=newName;
+
+users[userId].lastNameChange=now;
+
+saveAll();
+
+openProfile();
+
+}
+
+/* Change Pic */
+
+function changePic(){
+
+let file=document.getElementById("picInput").files[0];
+
+if(!file)return;
+
+let reader=new FileReader();
+
+reader.onload=function(e){
+
+users[userId].profilePic=e.target.result;
+
+saveAll();
+
+openProfile();
+
+renderVideos();
+
+};
+
+reader.readAsDataURL(file);
+
+}
+
+/* Live */
+
+function startLive(){
+
+if(users[userId].followers<50){
+
+alert("يجب 50 متابع");
+
+return;
+
+}
+
+navigator.mediaDevices.getUserMedia({video:true,audio:true})
+
+.then(stream=>{
+
+feed.innerHTML="";
+
+let live=document.createElement("video");
+
+live.srcObject=stream;
+
+live.autoplay=true;
+
+feed.appendChild(live);
+
+backBtn.style.display="block";
+
+});
+
+}
+
+</script>
+
+</body>
+
+</html>
+    
+  </body>
+  
+</html>
